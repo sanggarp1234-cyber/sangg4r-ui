@@ -1,22 +1,30 @@
-# Sanggar Premium UI
+### WAJIB ISI INI SEBELUM INSTALASI
+<pre><code>sudo apt update && sudo apt upgrade -y && sudo timedatectl set-timezone Asia/Jakarta && sudo apt install curl wget git sudo -y
+</code></pre>
 
-Install tema Sanggar Premium (10 layout + sub-menu SSH, VMess/VLESS, Trojan, SSR, NoobzVPN):
+### INSTALL SANGGAR PREMIUM UI
+<pre><code>bash <(curl -sL [https://raw.githubusercontent.com/sanggarp1234-cyber/sangg4r-ui/main/install.sh](https://raw.githubusercontent.com/sanggarp1234-cyber/sangg4r-ui/main/install.sh))
+</code></pre>
 
-```bash
-bash <(curl -sL https://raw.githubusercontent.com/sanggarp1234-cyber/sangg4r-ui/main/install.sh)
+### PERBAIKAN BANNER MENEMPEL & SINKRON PATH
+<pre><code>sed -i '/welcome/d' ~/.bashrc /etc/profile 2>/dev/null && mkdir -p /etc/sanggar_ui && echo "1" > /etc/sanggar_ui/theme && for d in /usr/local/sbin /usr/bin /usr/local/bin; do [ -d "$d" ] && cp -f /usr/local/sbin/menu "$d/menu" 2>/dev/null && cp -f /usr/local/sbin/sanggar-ui "$d/welcome" 2>/dev/null && chmod +x "$d/menu" "$d/welcome" 2>/dev/null; done && menu
+</code></pre>
 
-# 1. Hapus pemanggilan welcome bawaan lama di .bashrc / /etc/profile (jika ada) agar tidak menempel di atas
-sed -i '/welcome/d' ~/.bashrc /etc/profile 2>/dev/null
+### RESTORE TAMPILAN BAWAAN ASLI
+<pre><code>echo "0" > /etc/sanggar_ui/theme && for f in welcome menu m-ssh m-xray m-tro m-ssr m-noobz; do [ -f "/root/backup_sc_ori/$f.bak" ] && cp -f "/root/backup_sc_ori/$f.bak" "/usr/local/sbin/$f" 2>/dev/null; done && menu
+</code></pre>
 
-# 2. Set tema awal ke #1 agar tidak pakai template lama (#0)
-echo "1" > /etc/sanggar_ui/theme
+### TESTED ON OS
+- UBUNTU 20.04 / 22.04 / 24.04
+- DEBIAN 10 / 11 / 12
 
-# 3. Sinkronkan menu & sanggar-ui ke semua folder path sistem
-for d in /usr/local/sbin /usr/bin /usr/local/bin; do
-    [ -d "$d" ] && cp -f /usr/local/sbin/menu "$d/menu" 2>/dev/null
-    [ -d "$d" ] && cp -f /usr/local/sbin/sanggar-ui "$d/welcome" 2>/dev/null
-    chmod +x "$d/menu" "$d/welcome" 2>/dev/null
-done
+### FITUR TAMBAHAN
+- 10 tema & layout dinamis (ganti tema via menu [13])
+- Sub-menu terpisah (SSH & OpenVPN, VMess & VLESS, Trojan Xray, Shadowsocks-R, NoobzVPN)
+- Auto backup script bawaan ke /root/backup_sc_ori/
+- Helper sanggar-box & sinkronisasi path otomatis
+- Kompatibel dengan Xray, HAProxy, dan Nginx
+- Support domain wildcard *.id-cloud.sangarz.my.id
+- Order & support Sanggar Premium (WA: 0831-0066-1823)
 
-# 4. Jalankan ulang menu
-menu
+### PILIHAN TEMA (01 - 10)
