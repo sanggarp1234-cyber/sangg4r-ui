@@ -3,7 +3,8 @@
 </code></pre>
 
 ### INSTALL SANGGAR PREMIUM UI
-<pre><code>bash <(curl -sL [https://raw.githubusercontent.com/sanggarp1234-cyber/sangg4r-ui/main/install.sh](https://raw.githubusercontent.com/sanggarp1234-cyber/sangg4r-ui/main/install.sh))
+<pre><code>curl -sL https://raw.githubusercontent.com/sanggarp1234-cyber/sangg4r-ui/main/install.sh | bash
+
 </code></pre>
 
 ### PERBAIKAN BANNER MENEMPEL & SINKRON PATH
