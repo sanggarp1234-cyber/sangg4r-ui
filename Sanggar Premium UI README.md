@@ -1,5 +1,26 @@
-### WAJIB ISI INI SEBELUM INSTALASI
-<pre><code>sudo apt update && sudo apt upgrade -y && sudo timedatectl set-timezone Asia/Jakarta && sudo apt install curl wget git sudo -y
+### User Real
+<pre><code>sudo cp -n /usr/local/sbin/sanggar-ui /root/backup_sc_ori/sanggar-ui.bak 2>/dev/null
+python3 -c '
+p = "/usr/local/sbin/sanggar-ui"
+s = open(p).read()
+s = s.replace(
+    "C_M=$(grep -c \"^### \" /etc/xray/config.json 2>/dev/null | head -n1 | tr -d '\''[:space:]'\''); [ -z \"$C_M\" ] && C_M=0",
+    "C_M=$(grep \"^### \" /etc/xray/config.json 2>/dev/null | awk '\''{print $2}'\'' | sort -u | wc -l | tr -d '\''[:space:]'\''); [ -z \"$C_M\" ] && C_M=0"
+)
+s = s.replace(
+    "C_L=$(grep -c \"^#& \" /etc/xray/config.json 2>/dev/null | head -n1 | tr -d '\''[:space:]'\''); [ -z \"$C_L\" ] && C_L=0",
+    "C_L=$(grep \"^#& \" /etc/xray/config.json 2>/dev/null | awk '\''{print $2}'\'' | sort -u | wc -l | tr -d '\''[:space:]'\''); [ -z \"$C_L\" ] && C_L=0"
+)
+s = s.replace(
+    "C_R=$(grep -c \"^#! \" /etc/xray/config.json 2>/dev/null | head -n1 | tr -d '\''[:space:]'\''); [ -z \"$C_R\" ] && C_R=0",
+    "C_R=$(grep \"^#! \" /etc/xray/config.json 2>/dev/null | awk '\''{print $2}'\'' | sort -u | wc -l | tr -d '\''[:space:]'\''); [ -z \"$C_R\" ] && C_R=0"
+)
+open(p, "w").write(s)
+'
+chmod +x /usr/local/sbin/sanggar-ui
+cp -f /usr/local/sbin/sanggar-ui /usr/bin/welcome 2>/dev/null
+cp -f /usr/local/sbin/sanggar-ui /usr/local/sbin/welcome 2>/dev/null
+
 </code></pre>
 
 ### INSTALL SANGGAR PREMIUM UI
