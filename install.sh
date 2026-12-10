@@ -40,8 +40,8 @@ make_bar() {
     local filled=$((pct * width / 100))
     [ "$filled" -gt "$width" ] && filled=$width
     for ((i=0; i<width; i++)); do
-        if [ $i -lt$filled ]; then
-            [ $i -lt 6 ] && bar+="${C1}█" \vert{}\vert{} { [ $i -lt 12 ] && bar+="${C3}█" \vert{}\vert{} bar+="${C5}█"; }
+        if [ $i -lt $filled ]; then
+            if [ $i -lt 6 ]; then bar+="${C1}█"; elif [ $i -lt 12 ]; then bar+="${C3}█"; else bar+="${C5}█"; fi
         else
             bar+="\033[38;2;55;60;65m█"
         fi
@@ -49,7 +49,7 @@ make_bar() {
     echo -e "${bar}${NC}"
 }
 
-BAR_CPU=$(make_bar$CPU_USAGE); BAR_RAM=$(make_bar$RAM_PCT); BAR_DISK=$(make_bar$DISK_PCT)
+BAR_CPU=$(make_bar $CPU_USAGE); BAR_RAM=$(make_bar $RAM_PCT); BAR_DISK=$(make_bar $DISK_PCT)
 source /etc/sanggar-net.cache 2>/dev/null
 [ -z "$IPVPS" ] && IPVPS=$(hostname -I | awk '{print $1}')
 [ -z "$ISP" ] && ISP="Cloud VPS"
@@ -64,7 +64,13 @@ else
     TD_RX="0 B"; TD_TX="0 B"; TD_TOT="0 B"; MN_RX="0 B"; MN_TX="0 B"; MN_TOT="0 B"
 fi
 
-chk_srv() { (systemctl is-active --quiet "$1" 2>/dev/null || pgrep -x "$1" >/dev/null 2>&1) && echo -e "${GRN}●${NC}${WHT}$2${NC}" \vert{}\vert{} echo -e "${RED}○${NC}${GRY}$2${NC}"; }
+chk_srv() {
+    if systemctl is-active --quiet "$1" 2>/dev/null || pgrep -x "$1" >/dev/null 2>&1; then
+        echo -e "${GRN}●${NC} ${WHT}$2${NC}"
+    else
+        echo -e "${RED}○${NC} ${GRY}$2${NC}"
+    fi
+}
 S_SSH=$(chk_srv "ssh" "SSH"); S_DROP=$(chk_srv "dropbear" "DROPBEAR"); S_WS=$(chk_srv "ws" "SSH-WS")
 S_HAP=$(chk_srv "haproxy" "HAPROXY"); S_NGX=$(chk_srv "nginx" "NGINX"); S_XRAY=$(chk_srv "xray" "XRAY")
 
@@ -79,35 +85,39 @@ fi
 TOT_ACC=$((SSH_CNT + VMESS_CNT + VLESS_CNT + TROJAN_CNT))
 
 ON_SSH=$(ps -eo args | grep -E 'sshd: [a-zA-Z0-9_-]+@|dropbear -p' | grep -v 'root@' | wc -l)
-[ -f /var/log/xray/access.log ] && ON_XRAY=$(tail -n 300 /var/log/xray/access.log 2>/dev/null \vert{} grep "accepted" \vert{} awk '{print $NF}' | sort -u | wc -l) || ON_XRAY=0
+if [ -f /var/log/xray/access.log ]; then
+    ON_XRAY=$(tail -n 300 /var/log/xray/access.log 2>/dev/null | grep "accepted" | awk '{print $NF}' | sort -u | wc -l)
+else
+    ON_XRAY=0
+fi
 TOT_ON=$((ON_SSH + ON_XRAY))
 
 clear; echo ""
-echo -e "  \033[48;2;255;25;25m    \033[48;2;180;95;35m    \033[48;2;85;155;55m    \033[48;2;0;185;75m${BOLD}\033[38;2;255;255;255m   SANGGAR PREMIUM   \033[48;2;115;205;40m    \033[48;2;195;225;15m    \033[48;2;255;238;0m${NC}"
-echo -e "        ${C1}${BOLD}SanggarVIP${NC}${C3}♦${NC}${WHT}RASTA-NEON${NC}${C5}♦${NC}${GRN}${UPTIME}${NC}"
+echo -e "  \033[48;2;255;25;25m    \033[48;2;180;95;35m    \033[48;2;85;155;55m    \033[48;2;0;185;75m${BOLD}\033[38;2;255;255;255m   SANGGAR PREMIUM   \033[48;2;115;205;40m    \033[48;2;195;225;15m    \033[48;2;255;238;0m    ${NC}"
+echo -e "        ${C1}${BOLD}SanggarVIP${NC}  ${C3}♦${NC}  ${WHT}RASTA-NEON${NC}  ${C5}♦${NC}  ${GRN}${UPTIME}${NC}"
 echo -e "  ${C1}╭─[ ${BOLD}SERVER${NC}${C1} ]───────────────────────────────────────────╮${NC}"
-echo -e "  ${C1}│${NC} ${C1}OS${GRY}›${NC}${WHT}${OS}${NC}"
-echo -e "  ${C1}│${NC} ${C1}KERNEL${GRY}›${NC}${WHT}${KERNEL}${NC}"
-echo -e "  ${C2}│${NC}${C2}CPU     ${GRY}›${NC} ${BAR_CPU}${WHT}${CPU_USAGE}\%${NC}"
-echo -e "  ${C2}│${NC}${C2}RAM     ${GRY}›${NC} ${BAR_RAM}${WHT}${RAM_PCT}\%${NC}  ${GRY}${RAM_USED}M/${RAM_TOTAL}M${NC}"
-echo -e "  ${C3}│${NC}${C3}DISK    ${GRY}›${NC} ${BAR_DISK}${WHT}${DISK_PCT}\%${NC}  ${GRY}${DISK_USED}/${DISK_TOTAL}${NC}"
-echo -e "  ${C3}│${NC} ${C3}UPTIME${GRY}›${NC}${C5}${UPTIME}${NC}  ${GRY}swap${SWAP_USED}M/${SWAP_TOTAL}M${NC}"
-echo -e "  ${C3}│${NC} ${C3}TIME${GRY}›${NC}${WHT}${DATE_NOW}${NC}  ${GRN}● live${NC}"
+echo -e "  ${C1}│${NC} ${C1}OS      ${GRY}›${NC} ${WHT}${OS}${NC}"
+echo -e "  ${C1}│${NC} ${C1}KERNEL  ${GRY}›${NC} ${WHT}${KERNEL}${NC}"
+echo -e "  ${C2}│${NC} ${C2}CPU     ${GRY}›${NC} ${BAR_CPU}  ${WHT}${CPU_USAGE}%${NC}"
+echo -e "  ${C2}│${NC} ${C2}RAM     ${GRY}›${NC} ${BAR_RAM}  ${WHT}${RAM_PCT}%${NC}  ${GRY}${RAM_USED}M/${RAM_TOTAL}M${NC}"
+echo -e "  ${C3}│${NC} ${C3}DISK    ${GRY}›${NC} ${BAR_DISK}  ${WHT}${DISK_PCT}%${NC}  ${GRY}${DISK_USED}/${DISK_TOTAL}${NC}"
+echo -e "  ${C3}│${NC} ${C3}UPTIME  ${GRY}›${NC} ${C5}${UPTIME}${NC}  ${GRY}swap ${SWAP_USED}M/${SWAP_TOTAL}M${NC}"
+echo -e "  ${C3}│${NC} ${C3}TIME    ${GRY}›${NC} ${WHT}${DATE_NOW}${NC}  ${GRN}● live${NC}"
 echo -e "  ${C3}├─[ ${BOLD}NETWORK${NC}${C3} ]──────────────────────────────────────────┤${NC}"
-echo -e "  ${C3}│${NC}${C3}IP      ${GRY}›${NC} ${WHT}${IPVPS}${NC}${GRY}${CITY}${NC}"
-echo -e "  ${C4}│${NC} ${C4}ISP${GRY}›${NC}${WHT}${ISP}${NC}"
-echo -e "  ${C4}│${NC} ${C4}DOMAIN${GRY}›${NC}${C5}${DOMAIN}${NC}"
+echo -e "  ${C3}│${NC} ${C3}IP      ${GRY}›${NC} ${WHT}${IPVPS}${NC}  ${GRY}${CITY}${NC}"
+echo -e "  ${C4}│${NC} ${C4}ISP     ${GRY}›${NC} ${WHT}${ISP}${NC}"
+echo -e "  ${C4}│${NC} ${C4}DOMAIN  ${GRY}›${NC} ${C5}${DOMAIN}${NC}"
 echo -e "  ${C4}├─[ ${BOLD}TRAFFIC${NC}${C4} ]──────────────────────────────────────────┤${NC}"
-echo -e "  ${C5}│${NC} ${C5}TODAY${GRY}›${NC}${WHT}${TD_TOT}${NC}  ${GRN}▼${TD_RX}${NC}${C5}▲${TD_TX}${NC}"
-echo -e "  ${C5}│${NC} ${C5}MONTH${GRY}›${NC}${WHT}${MN_TOT}${NC}  ${GRN}▼${MN_RX}${NC}${C5}▲${MN_TX}${NC}"
+echo -e "  ${C5}│${NC} ${C5}TODAY   ${GRY}›${NC} ${WHT}${TD_TOT}${NC}  ${GRN}▼${TD_RX}${NC}  ${C5}▲${TD_TX}${NC}"
+echo -e "  ${C5}│${NC} ${C5}MONTH   ${GRY}›${NC} ${WHT}${MN_TOT}${NC}  ${GRN}▼${MN_RX}${NC}  ${C5}▲${MN_TX}${NC}"
 echo -e "  ${C5}╰──────────────────────────────────────────────────────╯${NC}"
 echo -e "  ${C1}╭─[ ${BOLD}SERVICES${NC}${C1} ]─────────────────────────────────────────╮${NC}"
-echo -e "  ${C2}│${NC}${S_SSH}   ${S_DROP}${S_WS}   ${S_HAP}${S_NGX}"
-echo -e "  ${C3}│${NC}${S_XRAY}"
-echo -e "  ${C3}│${NC}${C3}HEALTH   ${GRY}›${NC} ${GRN}GOOD${NC}  ${GRY}spec${RAM_TOTAL}MB / ${CORES} vCPU${NC}"
-echo -e "  ${C4}│${NC} ${C4}ONLINE${GRY}›${NC}${GRN}${TOT_ON} user${NC}  ${GRY}(SSH${ON_SSH} • XRAY ${ON_XRAY})${NC}"
+echo -e "  ${C2}│${NC} ${S_SSH}   ${S_DROP}   ${S_WS}   ${S_HAP}   ${S_NGX}"
+echo -e "  ${C3}│${NC} ${S_XRAY}"
+echo -e "  ${C3}│${NC} ${C3}HEALTH   ${GRY}›${NC} ${GRN}GOOD${NC}  ${GRY}spec ${RAM_TOTAL}MB / ${CORES} vCPU${NC}"
+echo -e "  ${C4}│${NC} ${C4}ONLINE   ${GRY}›${NC} ${GRN}${TOT_ON} user${NC}  ${GRY}(SSH ${ON_SSH} • XRAY ${ON_XRAY})${NC}"
 echo -e "  ${C4}├─[ ${BOLD}ACCOUNTS${NC}${C4} ]─────────────────────────────────────────┤${NC}"
-echo -e "  ${C5}│${NC} ${C1}SSH${WHT}${SSH_CNT}${NC}   ${C3}VMESS${WHT}${VMESS_CNT}${NC}   ${C4}VLESS${WHT}${VLESS_CNT}${NC}   ${C5}TROJAN${WHT}${TROJAN_CNT}${NC}   ${GRN}TOTAL${WHT}${TOT_ACC}${NC}"
+echo -e "  ${C5}│${NC} ${C1}SSH ${WHT}${SSH_CNT}${NC}   ${C3}VMESS ${WHT}${VMESS_CNT}${NC}   ${C4}VLESS ${WHT}${VLESS_CNT}${NC}   ${C5}TROJAN ${WHT}${TROJAN_CNT}${NC}   ${GRN}TOTAL ${WHT}${TOT_ACC}${NC}"
 echo -e "  ${C5}╰──────────────────────────────────────────────────────╯${NC}"
 EOF
 chmod +x /usr/local/sbin/sanggar-ui
@@ -129,7 +139,7 @@ while true; do
     echo -e "  ${C5}│${NC} ${C5}[06]${NC} ${WHT}SPEEDTEST VPS${NC}        ${C5}[12]${NC} ${WHT}CLEAN EXPIRED${NC}         ${C5}│${NC}"
     echo -e "  ${C5}│${NC} ${C5}[13]${NC} ${WHT}REFRESH CACHE IP${NC}     ${C1}[00]${NC} ${GRY}KELUAR TERMINAL${NC}       ${C5}│${NC}"
     echo -e "  ${C5}╰──────────────────────────────────────────────────────╯${NC}"
-    echo -ne "  ${C1}Select${C3}Menu ${C5}›${NC} "; read opt
+    echo -ne "  ${C1}Select ${C3}Menu ${C5}›${NC} "; read opt
     case $opt in
         1|01) clear; m-ssh ;; 2|02) clear; m-xray ;; 3|03) clear; m-tro ;; 4|04) clear; m-ssr ;; 5|05) clear; m-noobz ;;
         6|06) clear; speedtest; read -p "  Tekan Enter..." ;; 7|07) clear; m-bkp ;; 8|08) clear; m-bot ;; 9|09) clear; m-ftr ;;
@@ -187,10 +197,10 @@ while true; do
     case $o in
         1|01) clear; add-vme; pr ;; 2|02) clear; trial-vme; pr ;; 3|03) clear; del-vme; pr ;; 4|04) clear; renew-vme; pr ;;
         5|05) clear; cek-vme; pr ;; 6|06) clear; check-vme; pr ;; 7|07) clear; change-vmess-qouta; pr ;;
-        8|08) clear; read -p "1)Lock 2)Unlock: " u; [ "$u" = "1" ] && lock-vm || unlock-vm; pr ;;
+        8|08) clear; read -p "1)Lock 2)Unlock: " u; if [ "$u" = "1" ]; then lock-vm; else unlock-vm; fi; pr ;;
         9|09) clear; add-vle; pr ;; 10) clear; trial-vle; pr ;; 11) clear; del-vle; pr ;; 12) clear; renew-vle; pr ;;
         13) clear; check-vle; pr ;; 14) clear; change-vless-qouta; pr ;;
-        15) clear; read -p "1)Lock 2)Unlock: " u; [ "$u" = "1" ] && lock-vl || unlock-vl; pr ;;
+        15) clear; read -p "1)Lock 2)Unlock: " u; if [ "$u" = "1" ]; then lock-vl; else unlock-vl; fi; pr ;;
         16) clear; member-vme; pr ;; 0|00|x|X) clear; exit 0 ;;
     esac
 done
