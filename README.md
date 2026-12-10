@@ -1,3 +1,9 @@
+### Install Core Server (SSH-WS & Xray VMess/VLESS)
+```bash
+apt update && apt install -y wget && wget -qO core.sh [https://raw.githubusercontent.com/sanggarp1234-cyber/sangg4r-ui/main/core.sh](https://raw.githubusercontent.com/sanggarp1234-cyber/sangg4r-ui/main/core.sh) && bash core.sh
+```
+
+
 # ⚡ SANGGAR PREMIUM UI — LITE-NEXUS Edition
 
 Tampilan antarmuka (*Terminal UI*) ringan bertema **Gradient Cyan-Pink (`LITE-NEXUS`)** untuk manajemen server tunneling VPS (SSH, OpenVPN, Xray VMess, VLESS, Trojan, Shadowsocks-R, dan NoobzVPN).
