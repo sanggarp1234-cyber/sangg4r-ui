@@ -107,7 +107,15 @@ else
     VMESS_CNT=0; VLESS_CNT=0; TROJAN_CNT=0
 fi
 TOT_ACC=$((SSH_CNT + VMESS_CNT + VLESS_CNT + TROJAN_CNT))
-CAP_USER=$((RAM_TOTAL / 45))
+
+# Hitung User Online Real-Time (SSH/Dropbear + Xray)
+ON_SSH=$(ps -eo args | grep -E 'sshd: [a-zA-Z0-9_-]+@|dropbear -p' | grep -v 'root@' | wc -l)
+if [ -f /var/log/xray/access.log ]; then
+    ON_XRAY=$(tail -n 300 /var/log/xray/access.log 2>/dev/null | grep "accepted" | awk '{print $NF}' | sort -u | wc -l)
+else
+    ON_XRAY=0
+fi
+TOT_ON=$((ON_SSH + ON_XRAY))
 
 clear
 echo ""
@@ -136,7 +144,7 @@ echo -e "  ${C1}╭─[ ${BOLD}SERVICES${NC}${C1} ]─────────�
 echo -e "  ${C2}│${NC} ${S_SSH}   ${S_DROP}   ${S_WS}   ${S_HAP}   ${S_NGX}"
 echo -e "  ${C3}│${NC} ${S_XRAY}"
 echo -e "  ${C3}│${NC} ${C3}HEALTH   ${GRY}›${NC} ${GRN}GOOD${NC}  ${GRY}spec ${RAM_TOTAL}MB / ${CORES} vCPU${NC}"
-echo -e "  ${C4}│${NC} ${C4}CAPACITY ${GRY}›${NC} ${C5}AUTO${NC}  ${WHT}~${CAP_USER} user${NC}"
+echo -e "  ${C4}│${NC} ${C4}ONLINE   ${GRY}›${NC} ${GRN}${TOT_ON} user${NC}  ${GRY}(SSH ${ON_SSH} • XRAY ${ON_XRAY})${NC}"
 echo -e "  ${C4}├─[ ${BOLD}ACCOUNTS${NC}${C4} ]─────────────────────────────────────────┤${NC}"
 echo -e "  ${C5}│${NC} ${C1}SSH ${WHT}${SSH_CNT}${NC}   ${C3}VMESS ${WHT}${VMESS_CNT}${NC}   ${C4}VLESS ${WHT}${VLESS_CNT}${NC}   ${C5}TROJAN ${WHT}${TROJAN_CNT}${NC}   ${GRN}TOTAL ${WHT}${TOT_ACC}${NC}"
 echo -e "  ${C5}╰──────────────────────────────────────────────────────╯${NC}"
