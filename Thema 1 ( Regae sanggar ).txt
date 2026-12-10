@@ -1,0 +1,181 @@
+#!/bin/bash
+mkdir -p /root/backup_sc_ori
+sed -i '/welcome/d' ~/.bashrc /etc/profile 2>/dev/null
+
+for f in welcome menu m-ssh m-xray m-tro m-ssr m-noobz; do
+    if [ -f "/usr/local/sbin/$f" ] && file "/usr/local/sbin/$f" 2>/dev/null | grep -q "text"; then
+        cp -n "/usr/local/sbin/$f" "/root/backup_sc_ori/$f.bak" 2>/dev/null
+    fi
+    if [ -f "/usr/bin/$f" ] && file "/usr/bin/$f" 2>/dev/null | grep -q "text"; then
+        cp -n "/usr/bin/$f" "/root/backup_sc_ori/$f.bak" 2>/dev/null
+    fi
+done
+
+if [ ! -f /etc/sanggar-net.cache ]; then
+    IP_C=$(curl -s4 --max-time 3 ifconfig.me)
+    [ -z "$IP_C" ] && IP_C=$(hostname -I | awk '{print $1}')
+    ISP_C=$(curl -s4 --max-time 3 ipinfo.io/org | cut -d' ' -f2-)
+    [ -z "$ISP_C" ] && ISP_C="Cloud VPS"
+    CITY_C=$(curl -s4 --max-time 3 ipinfo.io/city)
+    [ -z "$CITY_C" ] && CITY_C="Jakarta"
+    echo "IPVPS=\"$IP_C\"" > /etc/sanggar-net.cache
+    echo "ISP=\"$ISP_C\"" >> /etc/sanggar-net.cache
+    echo "CITY=\"$CITY_C\"" >> /etc/sanggar-net.cache
+fi
+
+cat << 'EOF' > /usr/local/sbin/sanggar-ui
+#!/bin/bash
+export TERM=xterm-256color
+NC='\033[0m'; BOLD='\033[1m'
+C1='\033[38;2;255;35;35m'; C2='\033[38;2;140;145;30m'; C3='\033[38;2;0;185;75m'
+C4='\033[38;2;140;215;25m'; C5='\033[38;2;255;238;0m'; GRN='\033[38;2;0;230;118m'
+RED='\033[38;2;255;35;35m'; WHT='\033[38;2;245;245;245m'; GRY='\033[38;2;165;165;165m'
+
+OS=$(awk -F'"' '/PRETTY_NAME/ {print $2}' /etc/os-release)
+KERNEL=$(uname -r)
+UPTIME=$(uptime -p | sed 's/up //g; s/ days/d/g; s/ day/d/g; s/ hours/h/g; s/ hour/h/g; s/ minutes/m/g; s/ minute/m/g; s/,//g')
+DATE_NOW=$(date +"%d %b %Y  %H:%M WIB")
+CORES=$(nproc)
+LOAD1=$(awk '{print $1}' /proc/loadavg)
+CPU_USAGE=$(awk -v l="$LOAD1" -v c="$CORES" 'BEGIN {p=int((l/c)*100); if(p>100)p=100; print p}')
+read RAM_TOTAL RAM_USED <<< $(free -m | awk '/Mem:/ {print $2, $3}')
+RAM_PCT=$((RAM_USED * 100 / RAM_TOTAL))
+read SWAP_TOTAL SWAP_USED <<< $(free -m | awk '/Swap:/ {print $2, $3}')
+read DISK_TOTAL DISK_USED DISK_PCT <<< $(df -h / | awk 'NR==2 {gsub("%","",$5); print $2, $3, $5}')
+
+make_bar() {
+    local pct=$1 width=16 bar=""
+    local filled=$((pct * width / 100))
+    [ "$filled" -gt "$width" ] && filled=$width
+    for ((i=0; i<width; i++)); do
+        if [ $i -lt $filled ]; then
+            if [ $i -lt 6 ]; then bar+="${C1}█"
+            elif [ $i -lt 12 ]; then bar+="${C3}█"
+            else bar+="${C5}█"; fi
+        else
+            bar+="\033[38;2;55;60;65m█"
+        fi
+    done
+    echo -e "${bar}${NC}"
+}
+
+BAR_CPU=$(make_bar $CPU_USAGE)
+BAR_RAM=$(make_bar $RAM_PCT)
+BAR_DISK=$(make_bar $DISK_PCT)
+
+source /etc/sanggar-net.cache 2>/dev/null
+[ -z "$IPVPS" ] && IPVPS=$(hostname -I | awk '{print $1}')
+[ -z "$ISP" ] && ISP="Cloud VPS"
+[ -z "$CITY" ] && CITY="Jakarta"
+DOMAIN=$(cat /etc/xray/domain 2>/dev/null || cat /root/domain 2>/dev/null || hostname -f)
+
+if command -v vnstat >/dev/null 2>&1; then
+    VN=$(vnstat --oneline 2>/dev/null)
+    TD_RX=$(echo "$VN" | cut -d';' -f4); TD_TX=$(echo "$VN" | cut -d';' -f5); TD_TOT=$(echo "$VN" | cut -d';' -f6)
+    MN_RX=$(echo "$VN" | cut -d';' -f9); MN_TX=$(echo "$VN" | cut -d';' -f10); MN_TOT=$(echo "$VN" | cut -d';' -f11)
+else
+    TD_RX="0 B"; TD_TX="0 B"; TD_TOT="0 B"; MN_RX="0 B"; MN_TX="0 B"; MN_TOT="0 B"
+fi
+
+chk_srv() {
+    if systemctl is-active --quiet "$1" 2>/dev/null || pgrep -x "$1" >/dev/null 2>&1; then
+        echo -e "${GRN}●${NC} ${WHT}$2${NC}"
+    else
+        echo -e "${RED}○${NC} ${GRY}$2${NC}"
+    fi
+}
+S_SSH=$(chk_srv "ssh" "SSH"); S_DROP=$(chk_srv "dropbear" "DROPBEAR"); S_WS=$(chk_srv "ws" "SSH-WS")
+S_HAP=$(chk_srv "haproxy" "HAPROXY"); S_NGX=$(chk_srv "nginx" "NGINX"); S_XRAY=$(chk_srv "xray" "XRAY")
+
+SSH_CNT=$(awk -F: '$3 >= 1000 && $1 != "nobody" {c++} END {print c+0}' /etc/passwd)
+if [ -f /etc/xray/config.json ]; then
+    VMESS_CNT=$(grep -Ec '^### |"#vmess"|"#vms"' /etc/xray/config.json 2>/dev/null)
+    VLESS_CNT=$(grep -Ec '^#& |"#vless"|"#vls"' /etc/xray/config.json 2>/dev/null)
+    TROJAN_CNT=$(grep -Ec '^#! |"#trojan"|"#tr"' /etc/xray/config.json 2>/dev/null)
+else
+    VMESS_CNT=0; VLESS_CNT=0; TROJAN_CNT=0
+fi
+TOT_ACC=$((SSH_CNT + VMESS_CNT + VLESS_CNT + TROJAN_CNT))
+
+ON_SSH=$(ps -eo args | grep -E 'sshd: [a-zA-Z0-9_-]+@|dropbear -p' | grep -v 'root@' | wc -l)
+if [ -f /var/log/xray/access.log ]; then
+    ON_XRAY=$(tail -n 300 /var/log/xray/access.log 2>/dev/null | grep "accepted" | awk '{print $NF}' | sort -u | wc -l)
+else
+    ON_XRAY=0
+fi
+TOT_ON=$((ON_SSH + ON_XRAY))
+
+clear; echo ""
+echo -e "  \033[48;2;255;25;25m    \033[48;2;180;95;35m    \033[48;2;85;155;55m    \033[48;2;0;185;75m${BOLD}\033[38;2;255;255;255m   SANGGAR PREMIUM   \033[48;2;115;205;40m    \033[48;2;195;225;15m    \033[48;2;255;238;0m    ${NC}"
+echo -e "        ${C1}${BOLD}SanggarVIP${NC}  ${C3}♦${NC}  ${WHT}RASTA-NEON${NC}  ${C5}♦${NC}  ${GRN}${UPTIME}${NC}"
+echo -e "  ${C1}╭─[ ${BOLD}SERVER${NC}${C1} ]───────────────────────────────────────────╮${NC}"
+echo -e "  ${C1}│${NC} ${C1}OS      ${GRY}›${NC} ${WHT}${OS}${NC}"
+echo -e "  ${C1}│${NC} ${C1}KERNEL  ${GRY}›${NC} ${WHT}${KERNEL}${NC}"
+echo -e "  ${C2}│${NC} ${C2}CPU     ${GRY}›${NC} ${BAR_CPU}  ${WHT}${CPU_USAGE}%${NC}"
+echo -e "  ${C2}│${NC} ${C2}RAM     ${GRY}›${NC} ${BAR_RAM}  ${WHT}${RAM_PCT}%${NC}  ${GRY}${RAM_USED}M/${RAM_TOTAL}M${NC}"
+echo -e "  ${C3}│${NC} ${C3}DISK    ${GRY}›${NC} ${BAR_DISK}  ${WHT}${DISK_PCT}%${NC}  ${GRY}${DISK_USED}/${DISK_TOTAL}${NC}"
+echo -e "  ${C3}│${NC} ${C3}UPTIME  ${GRY}›${NC} ${C5}${UPTIME}${NC}  ${GRY}swap ${SWAP_USED}M/${SWAP_TOTAL}M${NC}"
+echo -e "  ${C3}│${NC} ${C3}TIME    ${GRY}›${NC} ${WHT}${DATE_NOW}${NC}  ${GRN}● live${NC}"
+echo -e "  ${C3}├─[ ${BOLD}NETWORK${NC}${C3} ]──────────────────────────────────────────┤${NC}"
+echo -e "  ${C3}│${NC} ${C3}IP      ${GRY}›${NC} ${WHT}${IPVPS}${NC}  ${GRY}${CITY}${NC}"
+echo -e "  ${C4}│${NC} ${C4}ISP     ${GRY}›${NC} ${WHT}${ISP}${NC}"
+echo -e "  ${C4}│${NC} ${C4}DOMAIN  ${GRY}›${NC} ${C5}${DOMAIN}${NC}"
+echo -e "  ${C4}├─[ ${BOLD}TRAFFIC${NC}${C4} ]──────────────────────────────────────────┤${NC}"
+echo -e "  ${C5}│${NC} ${C5}TODAY   ${GRY}›${NC} ${WHT}${TD_TOT}${NC}  ${GRN}▼${TD_RX}${NC}  ${C5}▲${TD_TX}${NC}"
+echo -e "  ${C5}│${NC} ${C5}MONTH   ${GRY}›${NC} ${WHT}${MN_TOT}${NC}  ${GRN}▼${MN_RX}${NC}  ${C5}▲${MN_TX}${NC}"
+echo -e "  ${C5}╰──────────────────────────────────────────────────────╯${NC}"
+echo -e "  ${C1}╭─[ ${BOLD}SERVICES${NC}${C1} ]─────────────────────────────────────────╮${NC}"
+echo -e "  ${C2}│${NC} ${S_SSH}   ${S_DROP}   ${S_WS}   ${S_HAP}   ${S_NGX}"
+echo -e "  ${C3}│${NC} ${S_XRAY}"
+echo -e "  ${C3}│${NC} ${C3}HEALTH   ${GRY}›${NC} ${GRN}GOOD${NC}  ${GRY}spec ${RAM_TOTAL}MB / ${CORES} vCPU${NC}"
+echo -e "  ${C4}│${NC} ${C4}ONLINE   ${GRY}›${NC} ${GRN}${TOT_ON} user${NC}  ${GRY}(SSH ${ON_SSH} • XRAY ${ON_XRAY})${NC}"
+echo -e "  ${C4}├─[ ${BOLD}ACCOUNTS${NC}${C4} ]─────────────────────────────────────────┤${NC}"
+echo -e "  ${C5}│${NC} ${C1}SSH ${WHT}${SSH_CNT}${NC}   ${C3}VMESS ${WHT}${VMESS_CNT}${NC}   ${C4}VLESS ${WHT}${VLESS_CNT}${NC}   ${C5}TROJAN ${WHT}${TROJAN_CNT}${NC}   ${GRN}TOTAL ${WHT}${TOT_ACC}${NC}"
+echo -e "  ${C5}╰──────────────────────────────────────────────────────╯${NC}"
+EOF
+chmod +x /usr/local/sbin/sanggar-ui
+cp /usr/local/sbin/sanggar-ui /usr/bin/welcome 2>/dev/null
+cp /usr/local/sbin/sanggar-ui /usr/local/sbin/welcome 2>/dev/null
+chmod +x /usr/bin/welcome /usr/local/sbin/welcome 2>/dev/null
+
+cat << 'EOF' > /usr/local/sbin/menu
+#!/bin/bash
+C1='\033[38;2;255;35;35m'; C3='\033[38;2;0;185;75m'; C4='\033[38;2;140;215;25m'; C5='\033[38;2;255;238;0m'
+WHT='\033[38;2;245;245;245m'; GRY='\033[38;2;165;165;165m'; NC='\033[0m'; BOLD='\033[1m'
+while true; do
+    /usr/local/sbin/sanggar-ui
+    echo -e "  ${C1}╭───────────────────[ ${BOLD}${WHT}MAIN MENU${NC}${C1} ]──────────────────────╮${NC}"
+    echo -e "  ${C1}│${NC} ${C1}[01]${NC} ${WHT}SSH & OPENVPN${NC}        ${C3}[07]${NC} ${WHT}BACKUP & RESTORE${NC}      ${C1}│${NC}"
+    echo -e "  ${C1}│${NC} ${C1}[02]${NC} ${WHT}VMESS & VLESS${NC}        ${C3}[08]${NC} ${WHT}BOT TELEGRAM${NC}          ${C1}│${NC}"
+    echo -e "  ${C3}│${NC} ${C3}[03]${NC} ${WHT}TROJAN XRAY${NC}          ${C4}[09]${NC} ${WHT}FITUR TAMBAHAN${NC}        ${C3}│${NC}"
+    echo -e "  ${C3}│${NC} ${C3}[04]${NC} ${WHT}SHADOWSOCKS-R${NC}        ${C4}[10]${NC} ${WHT}PANEL & DOMAIN${NC}        ${C3}│${NC}"
+    echo -e "  ${C5}│${NC} ${C5}[05]${NC} ${WHT}NOOBZVPN PANEL${NC}       ${C5}[11]${NC} ${WHT}RESTART SERVICE${NC}       ${C5}│${NC}"
+    echo -e "  ${C5}│${NC} ${C5}[06]${NC} ${WHT}SPEEDTEST VPS${NC}        ${C5}[12]${NC} ${WHT}CLEAN EXPIRED${NC}         ${C5}│${NC}"
+    echo -e "  ${C5}│${NC} ${C5}[13]${NC} ${WHT}REFRESH CACHE IP${NC}     ${C1}[00]${NC} ${GRY}KELUAR TERMINAL${NC}       ${C5}│${NC}"
+    echo -e "  ${C5}╰──────────────────────────────────────────────────────╯${NC}"
+    echo -ne "  ${C1}Select ${C3}Menu ${C5}›${NC} "; read opt
+    case $opt in
+        1|01) clear; m-ssh ;;
+        2|02) clear; m-xray ;;
+        3|03) clear; m-tro ;;
+        4|04) clear; m-ssr ;;
+        5|05) clear; m-noobz ;;
+        6|06) clear; speedtest; read -p "  Tekan Enter..." ;;
+        7|07) clear; m-bkp ;;
+        8|08) clear; m-bot ;;
+        9|09) clear; m-ftr ;;
+        10) clear; m-panel ;;
+        11) clear; m-rebuild ;;
+        12) clear; xp; sleep 1.5 ;;
+        13) rm -f /etc/sanggar-net.cache; echo "  Cache IP/ISP diperbarui!"; sleep 1 ;;
+        0|00|x|X) clear; exit 0 ;;
+    esac
+done
+EOF
+
+chmod +x /usr/local/sbin/menu
+[ -f /usr/bin/menu ] && cp /usr/local/sbin/menu /usr/bin/menu && chmod +x /usr/bin/menu
+
+echo -e "\033[38;2;0;185;75m[OK] SANGGAR PREMIUM UI BERHASIL TERPASANG!\033[0m"
+exec /usr/local/sbin/menu
+
