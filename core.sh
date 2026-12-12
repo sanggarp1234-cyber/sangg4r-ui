@@ -298,9 +298,9 @@ if [ -z "$REGION" ] || [ "${REGION^^}" = "AUTO" ]; then
 fi
 
 NOTA_MSG=$(cat << TXT
-◇━━━━━━━━━━━━━━━━━◇
+◇-----------------------◇
 *_PEMBELIAN BERHASIL_*
-◇━━━━━━━━━━━━━━━━━◇
+◇-----------------------◇
 -» PRODUK : ${PROD}
 -» REGION : ${REGION}
 -» REQ CONFIG : ${REQ_CFG}
@@ -309,7 +309,7 @@ NOTA_MSG=$(cat << TXT
 -» HARGA : ${HARGA}
 -» AKTIF : ${AKTIF}
 -» TGL EXP : ${TGL_EXP}
-◇━━━━━━━━━━━━━━━━━◇
+◇-----------------------◇
 .::. SANGGAR PREMIUM .::.
 TXT
 )
@@ -363,13 +363,13 @@ done
 [ -z "$XRAY_LIST" ] && XRAY_LIST="- (kosong)"$'\n'
 
 MSG=$(cat << TXT
-◇━━━━━━━━━━━━━━━━━◇
+◇-----------------------◇
 REKAP DATA AKUN SANGGAR VIP
-◇━━━━━━━━━━━━━━━━━◇
+◇-----------------------◇
 IP VPS : ${IPVPS:-unknown}
 Domain : ${DOM:-localhost}
 Waktu  : $(date +"%d %b %Y %H:%M WIB")
-◇━━━━━━━━━━━━━━━━━◇
+◇-----------------------◇
 [SSH]
 ${SSH_LIST%$'\n'}
 ◇━━━━━━━━━━━━━━━━━◇
