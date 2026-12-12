@@ -588,14 +588,14 @@ rm -f "/etc/sanggar/lock/${U}.lock"
 echo "${U}|${P}|${EXP}|${LIM}" > "/etc/sanggar/ssh/${U}.db"
 
 DETAIL=$(cat << TXT
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 SSH OVPN Account     
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 Username         :  ${U}
 Password         :  ${P}
 Limit IP         :  ${LIM} IP (Auto Lock 2 Menit)
 Limit Quota      :  0
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 IP               : ${IPVPS}
 Host             :  ${DOM}
 Port OpenSSH     : 22
@@ -603,16 +603,16 @@ Port Dropbear    : 109, 143
 Port SSH WS      : 80
 Port SSH SSL WS  : 443
 Port SlowDNS     : 53, 5300 (Opsional)
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 SSH WEBSOCKET    : ${DOM}:80@${U}:${P}
 SSH SSL          : ${DOM}:443@${U}:${P}
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 Payload WSS      : GET wss://BUG.COM/ HTTP/1.1[crlf]Host: ${DOM}[crlf]Upgrade: websocket[crlf][crlf]
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 Aktif Selama         : ${D} Hari
 Dibuat Pada          : ${CRT_TXT}
 Berakhir Pada        : ${EXP_TXT}
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 TXT
 )
 
@@ -641,14 +641,14 @@ echo "${U}|${P}|${EXP}|1" > "/etc/sanggar/ssh/${U}.db"
 systemd-run --unit="del-${U}" --on-active="${MIN}m" /bin/bash -c "pkill -u $U; userdel -f $U; rm -f /etc/sanggar/ssh/${U}.db /etc/sanggar/lock/${U}.lock" >/dev/null 2>&1
 
 DETAIL=$(cat << TXT
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 TRIAL SSH OVPN Account
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 Username         :  ${U}
 Password         :  ${P}
 Limit IP         :  1 IP (Auto Lock 2 Menit)
 Limit Quota      :  0
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 IP               : ${IPVPS}
 Host             :  ${DOM}
 Port OpenSSH     : 22
@@ -656,16 +656,16 @@ Port Dropbear    : 109, 143
 Port SSH WS      : 80
 Port SSH SSL WS  : 443
 Port SlowDNS     : 53, 5300 (Opsional)
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 SSH WEBSOCKET    : ${DOM}:80@${U}:${P}
 SSH SSL          : ${DOM}:443@${U}:${P}
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 Payload WSS      : GET wss://BUG.COM/ HTTP/1.1[crlf]Host: ${DOM}[crlf]Upgrade: websocket[crlf][crlf]
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 Aktif Selama         : ${MIN} Menit
 Dibuat Pada          : ${CRT_TXT}
 Berakhir Pada        : ${EXP_TXT}
-◇━━━━━━━━━━━━━━━━━◇
+◇-------------------------------------◇
 TXT
 )
 
