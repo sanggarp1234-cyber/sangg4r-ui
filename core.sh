@@ -66,7 +66,7 @@ cat << 'BNR' > /etc/issue.net
 <br><fg><font color='#06A116'><n> 🇮🇩 PT Karya Anak Bangsa
 
 <br>
-<br>Update  : https://config.sanggarz.biz.id/<br>
+<br>Update  : https://website.sanggarz.biz.id/<br>
  <b>
 <br>☣ S A N G G A R   -   P R E M I U M ☣</b></font>
 <br>
